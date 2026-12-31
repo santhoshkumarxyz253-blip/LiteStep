@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://android.com"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle circular ring -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M54,22A32,32 0 1,1 53.99,22Z" />
+
+    <!-- Head -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M57,33A4.5,4.5 0 1,1 56.99,33Z" />
+
+    <!-- Walking Body, Arms & Striding Legs -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M55,40 L61,46 L66,44 L67,47 L60,50 L57,46 L55,55 L62,63 L60,74 L56,74 L58,64 L52,58 L47,65 L43,73 L39,71 L44,62 L49,54 L51,45 L45,49 L43,54 L40,53 L42,46 L51,40 Z" />
+</vector>
