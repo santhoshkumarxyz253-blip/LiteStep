@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://android.com"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F172A"
@@ -27,9 +27,28 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/tvGreeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hi, Walker"
+                android:textColor="#F8FAFC"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvProfileMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Man • Age 28 • Target: 8,000 steps"
+                android:textColor="#94A3B8"
+                android:textSize="12sp" />
+
+            <TextView
                 android:id="@+id/tvStateBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:text="STANDING • TODAY'S STEPS"
                 android:textColor="#38BDF8"
                 android:textSize="11sp"
@@ -51,6 +70,13 @@
                 android:text="0.00 km  •  0 kcal"
                 android:textColor="#94A3B8"
                 android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnProfile"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginTop="8dp"
+                android:text="Edit Profile" />
         </LinearLayout>
     </LinearLayout>
 
