@@ -1,10 +1,14 @@
 package com.example.litestep
 
 import android.content.Context
-import android.graphics.*
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.util.AttributeSet
 import android.view.View
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 
 class CuteAvatarView @JvmOverloads constructor(
@@ -12,6 +16,7 @@ class CuteAvatarView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     enum class State { STANDING, WALKING, TIRED }
+
     var avatarState: State = State.STANDING
         set(value) {
             field = value
@@ -25,90 +30,207 @@ class CuteAvatarView @JvmOverloads constructor(
         }
 
     private var phase = 0f
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private val bonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.StrokeCap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    private val jointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
+    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
+    private val headFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#0F172A")
+        style = Paint.Style.FILL
+    }
+
+    private val sweatPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#38BDF8")
+        style = Paint.Style.FILL
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+
         val w = width.toFloat()
         val h = height.toFloat()
-        val cx = w / 2f
+        if (w <= 0f || h <= 0f) return
+
+        val themeColor = if (isFemale) {
+            Color.parseColor("#F472B6") // Pink for Woman
+        } else {
+            Color.parseColor("#38BDF8") // Blue for Man
+        }
+        val jointColor = if (isFemale) {
+            Color.parseColor("#FBCFE8")
+        } else {
+            Color.parseColor("#BAE6FD")
+        }
+
+        val strokeW = (minOf(w, h) * 0.065f).coerceIn(3.5f, 8f)
+        bonePaint.color = themeColor
+        bonePaint.strokeWidth = strokeW
+        jointPaint.color = jointColor
+        accentPaint.color = themeColor
 
         val speed = when (avatarState) {
-            State.STANDING -> 0.05f
-            State.WALKING -> 0.22f
-            State.TIRED -> 0.04f
+            State.STANDING -> 0.04f
+            State.WALKING -> 0.18f
+            State.TIRED -> 0.03f
         }
         phase += speed
+
+        val cx = w * 0.5f
         val bob = when (avatarState) {
-            State.STANDING -> sin(phase) * 2f
-            State.WALKING -> abs(sin(phase)) * -5f
-            State.TIRED -> sin(phase) * 1.5f + 4f
+            State.STANDING -> sin(phase) * (h * 0.012f)
+            State.WALKING -> -abs(sin(phase)) * (h * 0.045f)
+            State.TIRED -> sin(phase) * (h * 0.01f) + (h * 0.035f)
         }
-        val swing = if (avatarState == State.WALKING) sin(phase) * 14f else 0f
 
-        canvas.save()
-        canvas.translate(0f, bob)
+        val hipY = h * 0.58f + bob
+        val leanX = when (avatarState) {
+            State.STANDING -> 0f
+            State.WALKING -> w * 0.035f
+            State.TIRED -> w * 0.11f
+        }
+        val shoulderX = cx + leanX
+        val shoulderY = when (avatarState) {
+            State.STANDING -> h * 0.33f + bob
+            State.WALKING -> h * 0.32f + bob
+            State.TIRED -> h * 0.42f + bob
+        }
 
-        // Back Hair Ponytail (female style)
+        val headRadius = (minOf(w, h) * 0.13f).coerceIn(10f, 22f)
+        val headX = shoulderX + leanX * 0.7f
+        val headY = shoulderY - headRadius - (h * 0.03f)
+
+        // Optional feminine skeleton accents (ponytail arc + subtle hip/pelvis flare)
         if (isFemale) {
-            paint.color = Color.parseColor("#1E1B18")
-            canvas.drawRoundRect(cx - 26f, h * 0.22f, cx + 10f, h * 0.68f, 16f, 16f, paint)
+            val ponytailPath = Path().apply {
+                moveTo(headX - headRadius * 0.75f, headY - headRadius * 0.25f)
+                quadTo(
+                    headX - headRadius * 2.0f,
+                    headY + headRadius * 0.4f,
+                    headX - headRadius * 1.45f,
+                    headY + headRadius * 1.85f
+                )
+            }
+            bonePaint.strokeWidth = strokeW * 0.72f
+            canvas.drawPath(ponytailPath, bonePaint)
+            bonePaint.strokeWidth = strokeW
         }
 
-        // Legs (Dark Pants)
-        paint.color = Color.parseColor("#1E293B")
-        canvas.save()
-        canvas.rotate(swing, cx - 8f, h * 0.68f)
-        canvas.drawRoundRect(cx - 14f, h * 0.68f, cx - 3f, h * 0.90f, 6f, 6f, paint)
-        canvas.restore()
+        // Spine & ribcage frame
+        canvas.drawLine(cx, hipY, shoulderX, shoulderY, bonePaint)
+        val ribHalfW = w * 0.15f
+        val ribY1 = shoulderY + (hipY - shoulderY) * 0.32f
+        val ribY2 = shoulderY + (hipY - shoulderY) * 0.62f
+        canvas.drawLine(shoulderX - ribHalfW, ribY1, shoulderX + ribHalfW, ribY1, bonePaint)
+        canvas.drawLine(cx - ribHalfW * 0.78f, ribY2, cx + ribHalfW * 0.78f, ribY2, bonePaint)
 
-        canvas.save()
-        canvas.rotate(-swing, cx + 8f, h * 0.68f)
-        canvas.drawRoundRect(cx + 3f, h * 0.68f, cx + 14f, h * 0.90f, 6f, 6f, paint)
-        canvas.restore()
+        // Pelvis / hip bar
+        val pelvisHalfW = if (isFemale) w * 0.15f else w * 0.11f
+        canvas.drawLine(cx - pelvisHalfW, hipY, cx + pelvisHalfW, hipY, bonePaint)
 
-        // Torso (Blue T-Shirt)
-        paint.color = Color.parseColor("#1D4ED8")
-        val slouch = if (avatarState == State.TIRED) 3f else 0f
-        canvas.drawRoundRect(cx - 18f, h * 0.45f + slouch, cx + 18f, h * 0.70f, 10f, 10f, paint)
+        // Leg kinematics
+        val strideAngle = when (avatarState) {
+            State.STANDING -> 0.06f
+            State.WALKING -> sin(phase) * 0.62f
+            State.TIRED -> 0.16f
+        }
+        val kneeBendL = when (avatarState) {
+            State.STANDING -> 0.08f
+            State.WALKING -> maxOf(0f, -cos(phase)) * 0.75f
+            State.TIRED -> 0.22f
+        }
+        val kneeBendR = when (avatarState) {
+            State.STANDING -> 0.08f
+            State.WALKING -> maxOf(0f, cos(phase)) * 0.75f
+            State.TIRED -> 0.26f
+        }
 
-        // Cute Head
-        paint.color = Color.parseColor("#E0A986")
-        canvas.drawCircle(cx, h * 0.28f + slouch, 24f, paint)
+        val thighLen = h * 0.18f
+        val shinLen = h * 0.18f
+        drawLimb(canvas, cx - pelvisHalfW * 0.55f, hipY, strideAngle, kneeBendL, thighLen, shinLen, strokeW * 0.5f)
+        drawLimb(canvas, cx + pelvisHalfW * 0.55f, hipY, -strideAngle, kneeBendR, thighLen, shinLen, strokeW * 0.5f)
 
-        // Hair Top
-        paint.color = Color.parseColor("#1E1B18")
-        val hairArc = RectF(cx - 25f, h * 0.28f - 25f + slouch, cx + 25f, h * 0.28f + 12f + slouch)
-        canvas.drawArc(hairArc, 180f, 180f, true, paint)
+        // Arm kinematics (opposite swing to legs when walking; drooped when tired)
+        val armAngleL = when (avatarState) {
+            State.STANDING -> 0.12f
+            State.WALKING -> -strideAngle * 0.85f
+            State.TIRED -> 0.55f
+        }
+        val armAngleR = when (avatarState) {
+            State.STANDING -> -0.12f
+            State.WALKING -> strideAngle * 0.85f
+            State.TIRED -> 0.65f
+        }
+        val elbowBend = when (avatarState) {
+            State.STANDING -> 0.15f
+            State.WALKING -> 0.45f
+            State.TIRED -> 0.35f
+        }
 
-        // Cute Big Eyes & Blush
-        paint.color = Color.parseColor("#111827")
+        val upperArmLen = h * 0.14f
+        val forearmLen = h * 0.13f
+        drawLimb(canvas, shoulderX - ribHalfW * 0.85f, shoulderY + 2f, armAngleL, elbowBend, upperArmLen, forearmLen, strokeW * 0.42f)
+        drawLimb(canvas, shoulderX + ribHalfW * 0.85f, shoulderY + 2f, -armAngleR, elbowBend, upperArmLen, forearmLen, strokeW * 0.42f)
+
+        // Skull outline + face cues
+        canvas.drawCircle(headX, headY, headRadius, headFillPaint)
+        canvas.drawCircle(headX, headY, headRadius, bonePaint)
+
+        val eyeOffsetX = headRadius * 0.36f
+        val eyeY = headY - headRadius * 0.05f
         if (avatarState == State.TIRED) {
-            paint.strokeWidth = 3f
-            canvas.drawLine(cx - 12f, h * 0.29f + slouch, cx - 5f, h * 0.30f + slouch, paint)
-            canvas.drawLine(cx + 5f, h * 0.30f + slouch, cx + 12f, h * 0.29f + slouch, paint)
-            paint.color = Color.parseColor("#38BDF8")
-            canvas.drawCircle(cx + 22f, h * 0.24f + slouch, 3.5f, paint)
+            val prevWidth = bonePaint.strokeWidth
+            bonePaint.strokeWidth = (strokeW * 0.45f).coerceAtLeast(2f)
+            canvas.drawLine(headX - eyeOffsetX - 3f, eyeY, headX - eyeOffsetX + 3f, eyeY + 2f, bonePaint)
+            canvas.drawLine(headX + eyeOffsetX - 3f, eyeY + 2f, headX + eyeOffsetX + 3f, eyeY, bonePaint)
+            bonePaint.strokeWidth = prevWidth
+
+            // Sweat drop for goal-reached / tired state
+            canvas.drawCircle(headX + headRadius * 1.15f, headY - headRadius * 0.15f, headRadius * 0.22f, sweatPaint)
         } else {
-            canvas.drawCircle(cx - 8f, h * 0.29f, 3.2f, paint)
-            canvas.drawCircle(cx + 8f, h * 0.29f, 3.2f, paint)
-            paint.color = Color.WHITE
-            canvas.drawCircle(cx - 9f, h * 0.28f, 1.2f, paint)
-            canvas.drawCircle(cx + 7f, h * 0.28f, 1.2f, paint)
+            val eyeR = (headRadius * 0.16f).coerceAtLeast(2f)
+            canvas.drawCircle(headX - eyeOffsetX, eyeY, eyeR, accentPaint)
+            canvas.drawCircle(headX + eyeOffsetX, eyeY, eyeR, accentPaint)
         }
 
-        // Small Bindi (female style)
-        if (isFemale) {
-            paint.color = Color.parseColor("#DC2626")
-            canvas.drawCircle(cx, h * 0.24f + slouch, 1.8f, paint)
-        }
+        // Neck joint
+        canvas.drawCircle(shoulderX, shoulderY, strokeW * 0.55f, jointPaint)
 
-        // Soft Blush
-        paint.color = Color.argb(90, 244, 114, 182)
-        canvas.drawCircle(cx - 13f, h * 0.33f + slouch, 3.5f, paint)
-        canvas.drawCircle(cx + 13f, h * 0.33f + slouch, 3.5f, paint)
-
-        canvas.restore()
         postInvalidateOnAnimation()
+    }
+
+    private fun drawLimb(
+        canvas: Canvas,
+        startX: Float,
+        startY: Float,
+        angleRad: Float,
+        bendRad: Float,
+        seg1: Float,
+        seg2: Float,
+        jointRadius: Float
+    ) {
+        val midX = startX + sin(angleRad) * seg1
+        val midY = startY + cos(angleRad) * seg1
+
+        val totalAngle = angleRad + bendRad
+        val endX = midX + sin(totalAngle) * seg2
+        val endY = midY + cos(totalAngle) * seg2
+
+        canvas.drawLine(startX, startY, midX, midY, bonePaint)
+        canvas.drawLine(midX, midY, endX, endY, bonePaint)
+
+        canvas.drawCircle(startX, startY, jointRadius, jointPaint)
+        canvas.drawCircle(midX, midY, jointRadius * 0.9f, jointPaint)
+        canvas.drawCircle(endX, endY, jointRadius * 0.75f, jointPaint)
     }
 }
