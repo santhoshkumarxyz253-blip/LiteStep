@@ -33,7 +33,7 @@ class CuteAvatarView @JvmOverloads constructor(
 
     private val bonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeCap = Paint.StrokeCap.ROUND
+        strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
 
@@ -110,7 +110,7 @@ class CuteAvatarView @JvmOverloads constructor(
         val headX = shoulderX + leanX * 0.7f
         val headY = shoulderY - headRadius - (h * 0.03f)
 
-        // Optional feminine skeleton accents (ponytail arc + subtle hip/pelvis flare)
+        // Optional feminine skeleton accents (ponytail arc)
         if (isFemale) {
             val ponytailPath = Path().apply {
                 moveTo(headX - headRadius * 0.75f, headY - headRadius * 0.25f)
