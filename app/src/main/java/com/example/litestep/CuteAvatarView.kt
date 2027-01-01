@@ -18,6 +18,12 @@ class CuteAvatarView @JvmOverloads constructor(
             invalidate()
         }
 
+    var isFemale: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private var phase = 0f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -43,9 +49,11 @@ class CuteAvatarView @JvmOverloads constructor(
         canvas.save()
         canvas.translate(0f, bob)
 
-        // Back Hair Ponytail
-        paint.color = Color.parseColor("#1E1B18")
-        canvas.drawRoundRect(cx - 26f, h * 0.22f, cx + 10f, h * 0.68f, 16f, 16f, paint)
+        // Back Hair Ponytail (female style)
+        if (isFemale) {
+            paint.color = Color.parseColor("#1E1B18")
+            canvas.drawRoundRect(cx - 26f, h * 0.22f, cx + 10f, h * 0.68f, 16f, 16f, paint)
+        }
 
         // Legs (Dark Pants)
         paint.color = Color.parseColor("#1E293B")
@@ -89,9 +97,11 @@ class CuteAvatarView @JvmOverloads constructor(
             canvas.drawCircle(cx + 7f, h * 0.28f, 1.2f, paint)
         }
 
-        // Small Bindi
-        paint.color = Color.parseColor("#DC2626")
-        canvas.drawCircle(cx, h * 0.24f + slouch, 1.8f, paint)
+        // Small Bindi (female style)
+        if (isFemale) {
+            paint.color = Color.parseColor("#DC2626")
+            canvas.drawCircle(cx, h * 0.24f + slouch, 1.8f, paint)
+        }
 
         // Soft Blush
         paint.color = Color.argb(90, 244, 114, 182)
@@ -102,3 +112,53 @@ class CuteAvatarView @JvmOverloads constructor(
         postInvalidateOnAnimation()
     }
 }
+```[cite: 5]
+
+### 2. `app/src/main/res/layout/activity_main.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F172A"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1E293B"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="14dp">
+
+        <com.example.litestep.CuteAvatarView
+            android:id="@+id/avatarView"
+            android:layout_width="76dp"
+            android:layout_height="96dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvGreeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hi, Walker"
+                android:textColor="#F8FAFC"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvProfileMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Man • Age 28 • Target: 8,000 steps"
+                android:textColor="#94A3B8"
+                android:text
