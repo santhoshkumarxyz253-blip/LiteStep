@@ -219,5 +219,3 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 }
 ```[cite: 3]
-
-Commit that to `app/src/main/java/com/example/litestep/MainActivity.kt` and re-run **Build Android APK**[cite: 3, 6, 12].
