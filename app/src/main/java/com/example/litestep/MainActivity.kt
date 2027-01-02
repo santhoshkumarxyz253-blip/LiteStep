@@ -7,28 +7,45 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.hardware.*
-import android.os.*
+import android.graphics.Color
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.View
-import android.widget.*
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var sensorManager: SensorManager
     private var stepSensor: Sensor? = null
     private lateinit var avatarView: CuteAvatarView
     private lateinit var stepHistoryChart: StepHistoryChartView
-    private lateinit var tvSteps: TextView
-    private lateinit var tvStats: TextView
-    private lateinit var tvStateBadge: TextView
+    private lateinit var tvStepCount: TextView
+    private lateinit var tvSummaryMetrics: TextView
+    private lateinit var tvStatusBadge: TextView
+    private lateinit var tvMotivation: TextView
     private lateinit var tvHistoryList: TextView
     private lateinit var tvGreeting: TextView
     private lateinit var tvProfileMeta: TextView
+    private lateinit var tab7d: TextView
+    private lateinit var tab30d: TextView
+    private lateinit var tabMax: TextView
     private val idleHandler = Handler(Looper.getMainLooper())
     private var currentSteps = 0
     private var selectedDays = 7
@@ -44,20 +61,24 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         avatarView = findViewById(R.id.avatarView)
         stepHistoryChart = findViewById(R.id.stepHistoryChart)
-        tvSteps = findViewById(R.id.tvSteps)
-        tvStats = findViewById(R.id.tvStats)
-        tvStateBadge = findViewById(R.id.tvStateBadge)
+        tvStepCount = findViewById(R.id.tvStepCount)
+        tvSummaryMetrics = findViewById(R.id.tvSummaryMetrics)
+        tvStatusBadge = findViewById(R.id.tvStatusBadge)
+        tvMotivation = findViewById(R.id.tvMotivation)
         tvHistoryList = findViewById(R.id.tvHistoryList)
         tvGreeting = findViewById(R.id.tvGreeting)
         tvProfileMeta = findViewById(R.id.tvProfileMeta)
+        tab7d = findViewById(R.id.tab7d)
+        tab30d = findViewById(R.id.tab30d)
+        tabMax = findViewById(R.id.tabMax)
 
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
 
-        findViewById<Button>(R.id.btnProfile).setOnClickListener { showProfileDialog(false) }
-        findViewById<Button>(R.id.btn7d).setOnClickListener { selectedDays = 7; loadHistory(7) }
-        findViewById<Button>(R.id.btn30d).setOnClickListener { selectedDays = 30; loadHistory(30) }
-        findViewById<Button>(R.id.btnMax).setOnClickListener { selectedDays = 365; loadHistory(365) }
+        findViewById<View>(R.id.btnEditProfile).setOnClickListener { showProfileDialog(false) }
+        tab7d.setOnClickListener { selectRange(7) }
+        tab30d.setOnClickListener { selectRange(30) }
+        tabMax.setOnClickListener { selectRange(365) }
 
         loadProfile()
 
@@ -72,10 +93,21 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val prefs = getSharedPreferences("StepHistory", Context.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         currentSteps = prefs.getInt("steps_$today", 0)
+        selectRange(selectedDays)
         updateUI(currentSteps)
-        loadHistory(selectedDays)
 
         if (!prefs.getBoolean("profile_set", false)) showProfileDialog(true)
+    }
+
+    private fun selectRange(days: Int) {
+        selectedDays = days
+        val tabs = listOf(7 to tab7d, 30 to tab30d, 365 to tabMax)
+        tabs.forEach { (value, view) ->
+            val active = value == days
+            view.setBackgroundResource(if (active) R.drawable.bg_glass_pill else 0)
+            view.setTextColor(if (active) Color.WHITE else Color.parseColor("#CCFFFFFF"))
+        }
+        loadHistory(days)
     }
 
     private fun loadProfile() {
@@ -162,15 +194,22 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             prefs.edit().putInt("steps_$today", currentSteps).apply()
 
             avatarView.avatarState = CuteAvatarView.State.WALKING
-            tvStateBadge.text = "WALKING • TODAY'S STEPS"
+            tvStatusBadge.text = "WALKING"
+            tvStatusBadge.setTextColor(
+                if (avatarView.isFemale) Color.parseColor("#F472B6") else Color.parseColor("#38BDF8")
+            )
             idleHandler.removeCallbacksAndMessages(null)
             idleHandler.postDelayed({
                 if (currentSteps >= targetSteps) {
                     avatarView.avatarState = CuteAvatarView.State.TIRED
-                    tvStateBadge.text = "TIRED (GOAL REACHED) • TODAY'S STEPS"
+                    tvStatusBadge.text = "TIRED"
+                    tvStatusBadge.setTextColor(Color.parseColor("#FBBF24"))
                 } else {
                     avatarView.avatarState = CuteAvatarView.State.STANDING
-                    tvStateBadge.text = "STANDING • TODAY'S STEPS"
+                    tvStatusBadge.text = "STANDING"
+                    tvStatusBadge.setTextColor(
+                        if (avatarView.isFemale) Color.parseColor("#F472B6") else Color.parseColor("#38BDF8")
+                    )
                 }
             }, 2500)
 
@@ -186,11 +225,30 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun updateUI(steps: Int) {
-        tvSteps.text = String.format(Locale.getDefault(), "%,d", steps)
+        tvStepCount.text = String.format(Locale.getDefault(), "%,d", steps)
         val km = steps * 0.000762
         val kcal = (steps * 0.04).toInt()
         val pct = ((steps.toFloat() / targetSteps) * 100).toInt()
-        tvStats.text = String.format(Locale.getDefault(), "%.2f km  •  %d kcal  •  %d%% goal", km, kcal, pct)
+        tvSummaryMetrics.text = String.format(Locale.getDefault(), "%.2f km • %d kcal • %d%% goal", km, kcal, pct)
+
+        val remaining = (targetSteps - steps).coerceAtLeast(0)
+        tvMotivation.text = if (remaining == 0) {
+            "Goal reached! You crushed your ${String.format(Locale.getDefault(), "%,d", targetSteps)}-step target."
+        } else {
+            "Keep walking! ${String.format(Locale.getDefault(), "%,d", remaining)} steps left to reach your ${String.format(Locale.getDefault(), "%,d", targetSteps)} goal."
+        }
+
+        if (steps >= targetSteps && avatarView.avatarState != CuteAvatarView.State.WALKING) {
+            avatarView.avatarState = CuteAvatarView.State.TIRED
+            tvStatusBadge.text = "TIRED"
+            tvStatusBadge.setTextColor(Color.parseColor("#FBBF24"))
+        } else if (avatarView.avatarState != CuteAvatarView.State.WALKING) {
+            avatarView.avatarState = CuteAvatarView.State.STANDING
+            tvStatusBadge.text = "STANDING"
+            tvStatusBadge.setTextColor(
+                if (avatarView.isFemale) Color.parseColor("#F472B6") else Color.parseColor("#38BDF8")
+            )
+        }
     }
 
     private fun loadHistory(days: Int) {
