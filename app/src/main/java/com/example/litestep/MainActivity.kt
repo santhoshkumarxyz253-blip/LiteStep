@@ -17,8 +17,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -35,12 +35,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var sensorManager: SensorManager
     private var stepSensor: Sensor? = null
     private lateinit var avatarView: CuteAvatarView
-    private lateinit var stepHistoryChart: StepHistoryChartView
+    private lateinit var trendView: StepTrendView
+    private lateinit var activityGraphView: ActivityGraphView
     private lateinit var tvStepCount: TextView
     private lateinit var tvSummaryMetrics: TextView
     private lateinit var tvStatusBadge: TextView
     private lateinit var tvMotivation: TextView
-    private lateinit var tvHistoryList: TextView
+    private lateinit var tvGoalLegend: TextView
+    private lateinit var historyContainer: LinearLayout
     private lateinit var tvGreeting: TextView
     private lateinit var tvProfileMeta: TextView
     private lateinit var tab7d: TextView
@@ -60,12 +62,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         setContentView(R.layout.activity_main)
 
         avatarView = findViewById(R.id.avatarView)
-        stepHistoryChart = findViewById(R.id.stepHistoryChart)
+        trendView = findViewById(R.id.trendView)
+        activityGraphView = findViewById(R.id.activityGraphView)
         tvStepCount = findViewById(R.id.tvStepCount)
         tvSummaryMetrics = findViewById(R.id.tvSummaryMetrics)
         tvStatusBadge = findViewById(R.id.tvStatusBadge)
         tvMotivation = findViewById(R.id.tvMotivation)
-        tvHistoryList = findViewById(R.id.tvHistoryList)
+        tvGoalLegend = findViewById(R.id.tvGoalLegend)
+        historyContainer = findViewById(R.id.historyContainer)
         tvGreeting = findViewById(R.id.tvGreeting)
         tvProfileMeta = findViewById(R.id.tvProfileMeta)
         tab7d = findViewById(R.id.tab7d)
@@ -120,6 +124,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         avatarView.isFemale = (gender == "Woman")
         tvGreeting.text = "Hi, $name"
         tvProfileMeta.text = "$gender • Age $age • Target: ${String.format(Locale.getDefault(), "%,d", targetSteps)} steps"
+        tvGoalLegend.text = "-- Goal (${String.format(Locale.getDefault(), "%,d", targetSteps)})"
     }
 
     private fun showProfileDialog(isSignUp: Boolean) {
@@ -262,16 +267,42 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             .sortedByDescending { it.first }
             .take(days)
 
-        val sb = StringBuilder()
-        for ((date, steps) in allEntries) {
-            sb.append("📅 $date  —  ${String.format(Locale.getDefault(), "%,d", steps)} steps\n")
+        historyContainer.removeAllViews()
+        if (allEntries.isEmpty()) {
+            historyContainer.addView(TextView(this).apply {
+                text = "Walk with your phone to start recording history!"
+                setTextColor(Color.parseColor("#CCFFFFFF"))
+                textSize = 14f
+            })
+        } else {
+            val density = resources.displayMetrics.density
+            allEntries.take(7).forEach { (date, steps) ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+                }
+                row.addView(TextView(this).apply {
+                    text = "📅 $date"
+                    setTextColor(Color.parseColor("#E6FFFFFF"))
+                    textSize = 14f
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                row.addView(TextView(this).apply {
+                    text = "${String.format(Locale.getDefault(), "%,d", steps)} steps"
+                    setTextColor(Color.WHITE)
+                    textSize = 14f
+                })
+                historyContainer.addView(row)
+            }
         }
-        tvHistoryList.text = if (sb.isEmpty()) "Walk with your phone to start recording history!" else sb.toString()
 
-        val chartEntries = allEntries.reversed().map { (date, steps) ->
-            StepHistoryChartView.Entry(date, steps)
-        }
-        stepHistoryChart.setData(chartEntries, targetSteps)
+        val ordered = allEntries.reversed()
+        trendView.setData(ordered.map { (date, steps) -> StepTrendView.Point(date.takeLast(5), steps) })
+        activityGraphView.setData(
+            ordered.map { (date, steps) -> ActivityGraphView.BarItem(date.takeLast(5), steps) },
+            targetSteps
+        )
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
