@@ -19,6 +19,7 @@ import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -27,11 +28,20 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), SensorEventListener {
+    private lateinit var drawerLayout: DrawerLayout
+    private lateinit var drawerAccountBody: LinearLayout
+    private lateinit var drawerAccountHeader: TextView
+    private lateinit var tvDrawerAccountInfo: TextView
+    private lateinit var drawerAboutHeader: TextView
+    private lateinit var tvDrawerAboutBody: TextView
+
     private lateinit var sensorManager: SensorManager
     private var stepSensor: Sensor? = null
     private lateinit var avatarView: CuteAvatarView
@@ -48,6 +58,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var tab7d: TextView
     private lateinit var tab30d: TextView
     private lateinit var tabMax: TextView
+
     private val idleHandler = Handler(Looper.getMainLooper())
     private var currentSteps = 0
     private var selectedDays = 7
@@ -60,6 +71,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        drawerLayout = findViewById(R.id.drawerLayout)
+        drawerAccountHeader = findViewById(R.id.drawerAccountHeader)
+        drawerAccountBody = findViewById(R.id.drawerAccountBody)
+        tvDrawerAccountInfo = findViewById(R.id.tvDrawerAccountInfo)
+        drawerAboutHeader = findViewById(R.id.drawerAboutHeader)
+        tvDrawerAboutBody = findViewById(R.id.tvDrawerAboutBody)
 
         avatarView = findViewById(R.id.avatarView)
         trendView = findViewById(R.id.trendView)
@@ -79,7 +97,26 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
 
-        findViewById<View>(R.id.btnEditProfile).setOnClickListener { showProfileDialog(false) }
+        findViewById<View>(R.id.btnMenu).setOnClickListener {
+            drawerLayout.openDrawer(GravityCompat.START)
+        }
+        findViewById<Button>(R.id.btnDrawerEditProfile).setOnClickListener {
+            drawerLayout.closeDrawer(GravityCompat.START)
+            showProfileDialog(false)
+        }
+
+        drawerAccountHeader.setOnClickListener {
+            val expand = drawerAccountBody.visibility != View.VISIBLE
+            drawerAccountBody.visibility = if (expand) View.VISIBLE else View.GONE
+            drawerAccountHeader.text = if (expand) "Account & Profile  ▾" else "Account & Profile  ▸"
+        }
+
+        drawerAboutHeader.setOnClickListener {
+            val expand = tvDrawerAboutBody.visibility != View.VISIBLE
+            tvDrawerAboutBody.visibility = if (expand) View.VISIBLE else View.GONE
+            drawerAboutHeader.text = if (expand) "About App  ▾" else "About App  ▸"
+        }
+
         tab7d.setOnClickListener { selectRange(7) }
         tab30d.setOnClickListener { selectRange(30) }
         tabMax.setOnClickListener { selectRange(365) }
@@ -120,11 +157,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val age = prefs.getInt("user_age", 28)
         val gender = prefs.getString("user_gender", "Man") ?: "Man"
         targetSteps = prefs.getInt("target_steps", 8000)
+        val formattedTarget = String.format(Locale.getDefault(), "%,d", targetSteps)
 
         avatarView.isFemale = (gender == "Woman")
         tvGreeting.text = "Hi, $name"
-        tvProfileMeta.text = "$gender • Age $age • Target: ${String.format(Locale.getDefault(), "%,d", targetSteps)} steps"
-        tvGoalLegend.text = "-- Goal (${String.format(Locale.getDefault(), "%,d", targetSteps)})"
+        tvProfileMeta.text = "$gender • Age $age • Target: $formattedTarget steps"
+        tvGoalLegend.text = "-- Goal ($formattedTarget)"
+        tvDrawerAccountInfo.text =
+            "Name: $name\nGender: $gender\nAge: $age\nDaily Target: $formattedTarget steps"
     }
 
     private fun showProfileDialog(isSignUp: Boolean) {
@@ -176,6 +216,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 loadProfile()
                 updateUI(currentSteps)
                 loadHistory(selectedDays)
+                notifyWidget()
             }
         if (!isSignUp) builder.setNegativeButton("Cancel", null)
         builder.show()
@@ -220,8 +261,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
             updateUI(currentSteps)
             loadHistory(selectedDays)
-            val mgr = AppWidgetManager.getInstance(application)
-            val ids = mgr.getAppWidgetIds(ComponentName(application, StepWidgetProvider::class.java))
+            notifyWidget()
+        }
+    }
+
+    private fun notifyWidget() {
+        val mgr = AppWidgetManager.getInstance(application)
+        val ids = mgr.getAppWidgetIds(ComponentName(application, StepWidgetProvider::class.java))
+        if (ids.isNotEmpty()) {
             sendBroadcast(Intent(this, StepWidgetProvider::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
