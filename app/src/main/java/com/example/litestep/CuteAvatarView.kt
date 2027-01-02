@@ -68,9 +68,9 @@ class CuteAvatarView @JvmOverloads constructor(
         if (w <= 0f || h <= 0f) return
 
         val neonColor = if (isFemale) {
-            Color.parseColor("#F472B6") // Pink for Woman
+            Color.parseColor("#F472B6")
         } else {
-            Color.parseColor("#38BDF8") // Blue for Man
+            Color.parseColor("#38BDF8")
         }
 
         val speed = when (avatarState) {
@@ -114,7 +114,6 @@ class CuteAvatarView @JvmOverloads constructor(
         val shoulderHalfW = 16f * scale
         val legLen = h * 0.27f
 
-        // Optional feminine ponytail outline
         if (isFemale) {
             hairPath.reset()
             hairPath.moveTo(cx + headRadius * 0.8f, headY - headRadius * 0.45f)
@@ -127,11 +126,9 @@ class CuteAvatarView @JvmOverloads constructor(
             drawNeonPath(canvas, hairPath)
         }
 
-        // Spine & shoulders
         drawNeonLine(canvas, cx, headY + headRadius, cx, hipY)
         drawNeonLine(canvas, cx - shoulderHalfW, shoulderY, cx + shoulderHalfW, shoulderY)
 
-        // Arms (opposite swing while walking, drooped when tired)
         val armSwing = when (avatarState) {
             State.STANDING -> 5f
             State.WALKING -> -swing * 0.85f
@@ -151,7 +148,6 @@ class CuteAvatarView @JvmOverloads constructor(
             canvas.restore()
         }
 
-        // Legs (stride while walking)
         for (dir in floatArrayOf(-1f, 1f)) {
             canvas.save()
             canvas.rotate(swing * dir, cx, hipY)
@@ -165,11 +161,9 @@ class CuteAvatarView @JvmOverloads constructor(
             canvas.restore()
         }
 
-        // Skull outline (dark interior so spine doesn't cut through face)
         canvas.drawCircle(cx, headY, headRadius, bgFillPaint)
         drawNeonCircle(canvas, cx, headY, headRadius)
 
-        // Eyes + mouth/tired cues
         val eyeOffsetX = headRadius * 0.36f
         val eyeY = headY - headRadius * 0.12f
 
@@ -183,7 +177,6 @@ class CuteAvatarView @JvmOverloads constructor(
             canvas.drawLine(cx + eyeOffsetX + xR, eyeY - xR, cx + eyeOffsetX - xR, eyeY + xR, strokePaint)
             strokePaint.strokeWidth = prevW
 
-            // Sweat drop for goal-reached / tired state
             val dropOffset = sin(phase * 1.4f) * 2.5f * scale
             canvas.drawCircle(
                 cx + headRadius * 1.25f,
@@ -196,7 +189,6 @@ class CuteAvatarView @JvmOverloads constructor(
             canvas.drawCircle(cx - eyeOffsetX, eyeY, eyeR, fillPaint)
             canvas.drawCircle(cx + eyeOffsetX, eyeY, eyeR, fillPaint)
 
-            // Smile: gentle in STANDING, wider/energetic in WALKING
             val prevW = strokePaint.strokeWidth
             strokePaint.strokeWidth = (strokeW * 0.62f).coerceAtLeast(2f)
             val smileHalfW = if (avatarState == State.WALKING) headRadius * 0.44f else headRadius * 0.30f
